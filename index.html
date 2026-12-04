@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>예약 페이지 연결</title>
+  <title>Seoul Nail & Spa - 예약 페이지 연결 / Booking</title>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -14,7 +14,7 @@
       background: #f9fafb;
     }
     .box {
-      max-width: 420px;
+      max-width: 440px;
       margin: 0 auto;
       background: #ffffff;
       border: 1px solid #e5e7eb;
@@ -30,7 +30,7 @@
       border-radius: 10px;
       text-decoration: none;
       font-weight: 600;
-      font-size: 15px;
+      font-size: 14px;
       cursor: pointer;
       border: none;
     }
@@ -44,28 +44,56 @@
       border: 1px solid #d1d5db;
     }
     .guide {
-      margin-top: 16px;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #e5e7eb;
       font-size: 13px;
       line-height: 1.6;
       color: #4b5563;
       text-align: left;
     }
+    .guide-en {
+      margin-top: 14px;
+    }
     #status {
-      font-size: 15px;
-      line-height: 1.5;
+      font-size: 14.5px;
+      line-height: 1.55;
+      margin: 0 0 8px 0;
+    }
+    .en-sub {
+      display: block;
+      margin-top: 6px;
+      color: #4b5563;
+      font-size: 13.5px;
     }
   </style>
 </head>
 <body>
   <div class="box">
-    <p id="status">예약 페이지로 이동 중입니다...</p>
-    <a id="openLink" class="btn btn-primary" href="https://script.google.com/macros/s/AKfycbyQvRAIxYWD5WK3Var61vXvwKGQuYd-eKg7hbn_IDv4KokK1cDJ2Z-exnz6zeEry8f2bA/exec">예약 페이지 열기</a>
-    <button id="copyBtn" class="btn btn-secondary" type="button">링크 주소 복사하기</button>
+    <p id="status">
+      예약 페이지로 이동 중입니다...
+      <span class="en-sub">Redirecting to the booking page...</span>
+    </p>
+    <a id="openLink" class="btn btn-primary" href="https://script.google.com/macros/s/AKfycbyQvRAIxYWD5WK3Var61vXvwKGQuYd-eKg7hbn_IDv4KokK1cDJ2Z-exnz6zeEry8f2bA/exec">
+      예약 페이지 열기 / Open Booking Page
+    </a>
+    <button id="copyBtn" class="btn btn-secondary" type="button">
+      링크 주소 복사하기 / Copy Link
+    </button>
+
     <div id="igGuide" class="guide" style="display: none;">
-      <strong>인스타그램 화면에서 열리지 않을 때:</strong><br />
-      1. 우측 상단 <strong>···</strong> 메뉴를 누르세요.<br />
-      2. <strong>외부 브라우저로 열기</strong>(또는 Safari / Chrome으로 열기)를 선택하세요.<br />
-      3. 메뉴가 보이지 않으면 <strong>링크 주소 복사하기</strong>를 누른 뒤 Safari나 Chrome 주소창에 붙여넣어 주세요.
+      <div>
+        <strong>인스타그램 화면에서 열리지 않을 때:</strong><br />
+        1. 우측 상단 <strong>···</strong> 메뉴를 누르세요.<br />
+        2. <strong>외부 브라우저로 열기</strong>(Safari / Chrome)를 선택하세요.<br />
+        3. 메뉴가 보이지 않으면 <strong>링크 주소 복사하기</strong>를 누른 뒤 Safari나 Chrome 주소창에 붙여넣어 주세요.
+      </div>
+      <div class="guide-en">
+        <strong>If the booking page does not open in Instagram:</strong><br />
+        1. Tap the <strong>···</strong> menu in the top right corner.<br />
+        2. Select <strong>Open in external browser</strong> (Safari / Chrome).<br />
+        3. Or tap <strong>Copy Link</strong> above and paste it into Safari or Chrome.
+      </div>
     </div>
   </div>
 
@@ -81,14 +109,16 @@
     copyBtn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(targetUrl);
-        copyBtn.textContent = "복사 완료! 브라우저에 붙여넣으세요";
+        copyBtn.textContent = "복사 완료! / Copied! Paste in browser";
       } catch (e) {
-        prompt("아래 주소를 길게 눌러 복사하세요:", targetUrl);
+        prompt("아래 주소를 복사하세요 / Copy this link:", targetUrl);
       }
     });
 
     if (isInstagram) {
-      statusEl.innerHTML = "인스타그램 브라우저에서는 예약 화면이 제한될 수 있습니다.<br />아래 버튼이나 외부 브라우저를 이용해 주세요.";
+      statusEl.innerHTML =
+        "인스타그램 브라우저에서는 예약 화면이 제한될 수 있습니다.<br />아래 버튼이나 외부 브라우저를 이용해 주세요." +
+        "<span class='en-sub'>The booking page may not load inside Instagram's browser.<br />Please use the button below or open in an external browser.</span>";
       igGuideEl.style.display = "block";
     } else {
       window.location.replace(targetUrl);
