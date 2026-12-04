@@ -358,3 +358,140 @@
         totalDuration += MENU_ITEMS[idx].duration;
         totalPrice += MENU_ITEMS[idx].price;
         names.push(MENU_ITEMS[idx].name);
+      });
+      return { totalDuration, totalPrice, servicesText: names.join(', ') };
+    }
+
+    function updateSummary() {
+      const { totalDuration, totalPrice } = getTotals();
+      document.getElementById('total-time').textContent = totalDuration;
+      document.getElementById('total-price').textContent = totalPrice;
+    }
+
+    async function loadSlots() {
+      selectedTime = null;
+      const dateStr = document.getElementById('booking-date').value;
+      const { totalDuration, servicesText } = getTotals();
+      const box = document.getElementById('slots-container');
+
+      if (!dateStr || totalDuration === 0) {
+        box.className = 'msg';
+        box.textContent = '시술 메뉴와 날짜를 선택해 주세요 · Please select services and a date.';
+        return;
+      }
+
+      if (dateStr < getTomorrowStr()) {
+        box.className = 'msg';
+        box.textContent = '당일 온라인 예약은 불가합니다 · Same-day online booking is unavailable.';
+        return;
+      }
+
+      if (hasLashSelected() && isHaleyOff(dateStr)) {
+        box.className = 'msg';
+        box.textContent = '2026년 12월 4일 ~ 12월 12일은 담당 시술자(Haley) 휴무로 속눈썹 시술 예약이 불가합니다 · Eyelash booking is unavailable Dec 4–12 while Haley is away.';
+        return;
+      }
+
+      const reqId = ++latestSlotReqId;
+      box.className = 'msg';
+      box.textContent = '예약 가능 시간을 확인 중입니다 · Checking available slots...';
+
+      try {
+        const res = await callAppsScript({
+          action: "slots",
+          date: dateStr,
+          duration: String(totalDuration),
+          designer: selectedDesigner,
+          servicesText: servicesText
+        });
+
+        if (reqId !== latestSlotReqId) return;
+
+        box.innerHTML = '';
+        const slots = (res && res.slots) ? res.slots : [];
+        if (!res || !res.ok || slots.length === 0) {
+          box.className = 'msg';
+          box.textContent = '예약 가능한 시간이 없습니다 · No available slots.';
+          return;
+        }
+
+        box.className = 'slots-grid';
+        slots.forEach(slot => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'slot-btn';
+          btn.textContent = slot.time;
+          btn.disabled = !slot.available;
+          btn.onclick = () => {
+            document.querySelectorAll('.slot-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            selectedTime = slot.time;
+          };
+          box.appendChild(btn);
+        });
+      } catch (err) {
+        if (reqId !== latestSlotReqId) return;
+        box.className = 'msg';
+        box.textContent = err.message || '시간 조회 중 오류가 발생했습니다.';
+      }
+    }
+
+    async function submitBooking() {
+      const { totalDuration, totalPrice, servicesText } = getTotals();
+      const date = document.getElementById('booking-date').value;
+      const name = document.getElementById('cust-name').value.trim();
+      const phone = document.getElementById('cust-phone').value.trim();
+      const email = document.getElementById('cust-email').value.trim();
+      const notes = document.getElementById('cust-notes').value.trim();
+
+      if (totalDuration === 0) return alert('시술 메뉴를 선택해 주세요 · Please select at least one service.');
+      if (!date || date < getTomorrowStr()) return alert('당일 예약은 불가합니다. 내일 이후 날짜를 선택해 주세요 · Please select tomorrow or later.');
+      if (hasLashSelected() && isHaleyOff(date)) {
+        return alert('2026년 12월 4일 ~ 12월 12일은 속눈썹 시술 예약이 불가합니다 · Eyelash booking is unavailable Dec 4–12.');
+      }
+      if (!selectedTime) return alert('예약 시간을 선택해 주세요 · Please select a time slot.');
+      if (!name || !phone) return alert('성함과 연락처를 입력해 주세요 · Please enter name and phone.');
+
+      const btn = document.getElementById('submit-btn');
+      btn.disabled = true;
+      btn.textContent = '예약 처리 중 · Processing...';
+
+      try {
+        const res = await callAppsScript({
+          action: "book",
+          date,
+          time: selectedTime,
+          name,
+          phone,
+          email,
+          notes,
+          preferredDesigner: selectedDesigner,
+          totalDuration: String(totalDuration),
+          totalPrice: String(totalPrice),
+          servicesText
+        });
+
+        alert(res.message || '처리가 완료되었습니다.');
+        if (res.success) {
+          selectedIndices.clear();
+          selectedTime = null;
+          document.querySelectorAll('.service-item').forEach(el => el.classList.remove('selected'));
+          document.getElementById('cust-name').value = '';
+          document.getElementById('cust-phone').value = '';
+          document.getElementById('cust-email').value = '';
+          document.getElementById('cust-notes').value = '';
+          updateSummary();
+          loadSlots();
+        }
+      } catch (err) {
+        alert(err.message || '예약 처리 중 오류가 발생했습니다.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '예약 확정하기 · Confirm Booking';
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
